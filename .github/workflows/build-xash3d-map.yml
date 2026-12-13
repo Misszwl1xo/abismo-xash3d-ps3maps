@@ -1,1 +1,46 @@
+name: Build Abismo Xash3D Map (.bsp)
 
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  compile-bsp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar SDHLT (hlcsg, hlbsp, hlvis, hlrad)
+        run: |
+          git clone --depth 1 https://github.com/seedee/SDHLT.git /tmp/sdhlt
+          cmake -S /tmp/sdhlt -B /tmp/sdhlt/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/sdhlt/build -j$(nproc)
+          for tool in hlcsg hlbsp hlvis hlrad; do
+            BIN=$(find /tmp/sdhlt/build -type f -executable -name "$tool" | head -n 1)
+            test -n "$BIN"
+            cp "$BIN" /usr/local/bin/
+          done
+
+      - name: Descompactar ZIP e compilar abismo_proto.bsp
+        run: |
+          mkdir -p /tmp/map_work /tmp/out_bsp
+          while IFS= read -r z; do
+            unzip -o -q "$z" -d /tmp/map_work
+          done < <(find . -maxdepth 3 -name "*.zip")
+          MAP_FILE=$(find . /tmp/map_work -maxdepth 6 -name "abismo_proto.map" | head -n 1)
+          test -n "$MAP_FILE"
+          MAP_DIR=$(dirname "$MAP_FILE")
+          cd "$MAP_DIR"
+          hlcsg -wadinclude abismo.wad abismo_proto
+          hlbsp abismo_proto
+          hlvis abismo_proto
+          hlrad abismo_proto
+          cp -v abismo_proto.bsp /tmp/out_bsp/
+          ls -lh /tmp/out_bsp/abismo_proto.bsp
+
+      - name: Publicar mapa .bsp compilado
+        uses: actions/upload-artifact@v4
+        with:
+          name: abismo-xash3d-map-bsp
+          path: /tmp/out_bsp/abismo_proto.bsp
