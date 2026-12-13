@@ -11,16 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Compilar SDHLT (hlcsg, hlbsp, hlvis, hlrad)
+      - name: Compilar SDHLT (sdHLCSG, sdHLBSP, sdHLVIS, sdHLRAD)
         run: |
           git clone --depth 1 https://github.com/seedee/SDHLT.git /tmp/sdhlt
           cmake -S /tmp/sdhlt -B /tmp/sdhlt/build -DCMAKE_BUILD_TYPE=Release
           cmake --build /tmp/sdhlt/build -j$(nproc)
-          for tool in hlcsg hlbsp hlvis hlrad; do
-            BIN=$(find /tmp/sdhlt/build -type f -executable -name "$tool" | head -n 1)
-            test -n "$BIN"
-            cp "$BIN" /usr/local/bin/
-          done
+          cp -v /tmp/sdhlt/tools/sdHLCSG /usr/local/bin/hlcsg
+          cp -v /tmp/sdhlt/tools/sdHLBSP /usr/local/bin/hlbsp
+          cp -v /tmp/sdhlt/tools/sdHLVIS /usr/local/bin/hlvis
+          cp -v /tmp/sdhlt/tools/sdHLRAD /usr/local/bin/hlrad
 
       - name: Descompactar ZIP e compilar abismo_proto.bsp
         run: |
